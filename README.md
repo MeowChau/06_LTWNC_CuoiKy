@@ -43,7 +43,7 @@ Màn xếp hạng đề thi trên web quản trị đang hoàn thiện. Màn l�
 
 ## Chạy local với mã nguồn đầy đủ
 
-Cài dependency từ các manifest và lockfile trong từng thư mục. Các lệnh dưới đây áp dụng khi đã có đầy đủ mã nguồn và cấu hình môi trường. Dùng Node.js theo cấu hình của từng repo. Backend ghi phiên bản trong `backend/.nvmrc`.
+Bản nền cuối kỳ đang chờ bổ sung mã nguồn, `package.json` và cấu hình khởi chạy. Các lệnh dưới đây áp dụng khi đã có đủ tệp từ các repo gốc. Dùng Node.js theo cấu hình của từng repo. Backend ghi phiên bản trong `backend/.nvmrc`.
 
 Chạy mỗi phần trong một terminal riêng. Các lệnh dùng PowerShell và bắt đầu tại thư mục gốc của bản đã ghép đủ ba phần.
 
@@ -80,12 +80,6 @@ npm run dev
 ```
 
 Mở `http://localhost:3002`. Cấu hình `HSK_API_URL` cho API, `HSK_ADMIN_URL` cho web quản trị và `NEXT_PUBLIC_HSK_MEDIA_ORIGIN` cho tài nguyên. Đăng nhập Google, Azure Speech và PayOS cần cấu hình dịch vụ tương ứng để chạy trọn luồng.
-
-## Kiểm tra backend và triển khai
-
-- Mở [Swagger](http://localhost:3001/docs) sau khi backend khởi động để kiểm tra các endpoint và kiểu dữ liệu thực tế.
-- Nếu backend báo lỗi kết nối PostgreSQL, kiểm tra container và các biến kết nối trong môi trường backend. Nếu trình duyệt báo lỗi CORS, đối chiếu origin đang mở với cấu hình backend.
-- Xem hướng dẫn theo môi trường trong [tài liệu triển khai](deploy/README.md), [CI/CD](deploy/CI_CD.md) và [Cloudflare Tunnel](deploy/CLOUDFLARE.md). Biến kết nối giữa web học viên và API được ghi trong [hướng dẫn tích hợp](fe_user/BACKEND_INTEGRATION.md).
 
 ## Đóng góp
 
