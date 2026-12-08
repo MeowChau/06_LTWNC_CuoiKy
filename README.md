@@ -14,8 +14,8 @@ TriceHSK là nền tảng học tiếng Trung và luyện thi HSK. Học viên h
 Cài Git, Node.js 24 theo [backend/.nvmrc](backend/.nvmrc), npm và Docker Desktop. Khởi động Docker trước khi tạo PostgreSQL.
 
 ```powershell
-git clone https://github.com/MeowChau/06_LTWNC_CuoiKy.git
-cd 06_LTWNC_CuoiKy
+git clone https://github.com/MeowChau/06_RIPT1411-2026-01_LTWNC_CuoiKy.git
+cd 06_RIPT1411-2026-01_LTWNC_CuoiKy
 ```
 
 **Trạng thái nhánh main.** Có thể khởi tạo và kiểm tra dữ liệu demo theo bước 2. Chạy đủ ba ứng dụng cần hợp nhất các tệp còn thiếu, gồm `backend/src/app.module.ts`, `backend/src/database/data-source.ts` và `fe_admin/dashboard/src/components/auth/SignInForm.tsx`. Bước 3 ghi lệnh chạy sau khi mã nguồn đã hợp nhất.
