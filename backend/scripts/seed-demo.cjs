@@ -55,9 +55,9 @@ function connectionOptions(env) {
     };
   }
 
-  if (!['localhost', '127.0.0.1', '::1'].includes(config.host) || !config.database || !config.user ||
+  if (!['localhost', '127.0.0.1', '::1'].includes(config.host) || config.database !== 'tricehsk_demo' || !config.user ||
       !Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
-    throw new Error('Hãy cấu hình địa chỉ PostgreSQL local, tên database và người dùng trong .env của backend.');
+    throw new Error('Hãy cấu hình PostgreSQL local với database tricehsk_demo và người dùng trong backend/.env.');
   }
 
   return { ...config, connectionTimeoutMillis: 5000, ssl: false };
@@ -160,7 +160,39 @@ async function seedDemo(db, bcrypt) {
   }
 }
 
+async function migrateDemo(backendRequire, cwd, config) {
+  backendRequire('reflect-metadata');
+  backendRequire('ts-node').register({
+    project: resolve(cwd, 'tsconfig.json'),
+    transpileOnly: true,
+  });
+  const { DataSource } = backendRequire('typeorm');
+  const migrations = resolve(__dirname, '../src/database/migrations/*.ts').replace(/\\/g, '/');
+  const dataSource = new DataSource({
+    type: 'postgres',
+    host: config.host,
+    port: config.port,
+    username: config.user,
+    password: config.password,
+    database: config.database,
+    migrations: [migrations],
+    connectTimeoutMS: config.connectionTimeoutMillis,
+    ssl: false,
+  });
+  await dataSource.initialize();
+  try {
+    await dataSource.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+    await dataSource.runMigrations();
+  } finally {
+    await dataSource.destroy();
+  }
+}
+
 async function run() {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--migrate')) {
+    throw new Error('Dùng npm run seed:demo hoặc npm run seed:demo -- --migrate.');
+  }
   const cwd = process.cwd();
   const envPath = resolve(cwd, '.env');
   if (existsSync(envPath)) process.loadEnvFile(envPath);
@@ -169,8 +201,11 @@ async function run() {
   const { Client } = backendRequire('pg');
   const bcrypt = backendRequire('bcryptjs');
   const client = new Client(config);
-  await client.connect();
   try {
+    await client.connect();
+    // Keep migration and seed runs serialized for this demo database.
+    await client.query("SELECT pg_advisory_lock(hashtext('tricehsk-demo-seed'))");
+    if (args[0] === '--migrate') await migrateDemo(backendRequire, cwd, config);
     await seedDemo(client, bcrypt);
     console.log('Dữ liệu demo đã sẵn sàng. Tài khoản:');
     for (const account of accounts) console.log(account.email);
@@ -185,10 +220,10 @@ if (require.main === module) {
     switch (error.code) {
       case '42P01':
       case '42703':
-        console.error('Schema demo chưa đầy đủ. Hãy chạy migration của backend đầy đủ rồi chạy lại script.');
+        console.error('Schema demo chưa đầy đủ. Hãy chạy npm run seed:demo -- --migrate.');
         break;
       case 'MODULE_NOT_FOUND':
-        console.error('Chạy script từ thư mục backend đã cài dependency bằng npm ci.');
+        console.error('Chạy script từ thư mục backend đã cài dependency bằng npm install.');
         break;
       default:
         console.error('Không thể tạo dữ liệu demo. ' + error.message);
