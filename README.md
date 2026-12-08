@@ -11,7 +11,7 @@ TriceHSK hỗ trợ học tiếng Trung qua từ vựng theo chủ đề, bài l
 | `backend/` | REST API, xác thực, dữ liệu học tập, thanh toán và thi đấu. | NestJS 11, TypeORM, PostgreSQL. Redis hỗ trợ trạng thái PK. |
 | `deploy/` | Cấu hình và công cụ triển khai của dự án. | Docker Compose, Nginx và Cloudflare Tunnel trong bản gốc. |
 
-Bản nền gom web học viên từ repo `demohsk` và web quản trị, backend, công cụ triển khai từ repo `Trice_HSK_Admin`. [Repo web học viên](https://github.com/MeowChau/demohsk) · [Repo admin và backend](https://github.com/MeowChau/Trice_HSK_Admin)
+Bản nền gom web học viên từ repo `demohsk` và web quản trị, backend, công cụ triển khai từ repo `Trice_HSK_Admin`.
 
 Mã nguồn gốc dùng một backend NestJS tổ chức theo module. Web học viên gửi yêu cầu qua `/api/hsk` tới backend và dùng `/api/pk` để kết nối luồng thi đấu qua Socket.IO. Web quản trị dùng REST API của cùng backend.
 
@@ -41,45 +41,79 @@ Mã nguồn gốc dùng một backend NestJS tổ chức theo module. Web học 
 
 Màn xếp hạng đề thi trên web quản trị đang hoàn thiện. Màn lớp học trực tuyến, thông báo học viên và gửi yêu cầu hỗ trợ đang chờ tích hợp dữ liệu.
 
-## Chạy local với mã nguồn đầy đủ
+## Cài đặt và chạy local
 
-Bản nền cuối kỳ đang chờ bổ sung mã nguồn, `package.json` và cấu hình khởi chạy. Các lệnh dưới đây áp dụng khi đã có đủ tệp từ các repo gốc. Dùng Node.js theo cấu hình của từng repo. Backend ghi phiên bản trong `backend/.nvmrc`.
+Chuẩn bị Git, Node.js theo `backend/.nvmrc`, npm và Docker Desktop có Docker Compose. API chạy ở cổng 3001, web quản trị ở 3000 và web học viên ở 3002.
 
-Chạy mỗi phần trong một terminal riêng. Các lệnh dùng PowerShell và bắt đầu tại thư mục gốc của bản đã ghép đủ ba phần.
+Bản nền hiện còn thiếu `fe_user/package.json`, `fe_admin/dashboard/package.json` và các tệp khởi động backend như `backend/src/main.ts`. Để chạy demo ngay, dùng mã nguồn đầy đủ đã có trên máy theo các đường dẫn bên dưới. Khi bản nền đã hợp nhất đủ mã nguồn và lockfile, có thể thay các thư mục tương ứng bằng `backend`, `fe_admin/dashboard` và `fe_user` trong cùng repo.
 
-**Backend**
+### Chuẩn bị thư mục local
+
+Các lệnh PowerShell bên dưới dùng đường dẫn ví dụ trên ổ D. Thay chúng bằng thư mục mã nguồn đầy đủ đã có trên máy.
+
+| Đường dẫn ví dụ | Thành phần |
+| --- | --- |
+| `D:\TriceHSK_demo_server\backend` | Backend API |
+| `D:\TriceHSK_demo_server\fe_admin\dashboard` | Web quản trị |
+| `D:\TriceHSK_demo_user` | Web học viên |
+
+Script tạo dữ liệu mẫu nằm trong `backend/scripts/seed-demo.cjs` của bản nền.
+
+### Khởi tạo cơ sở dữ liệu và chạy backend
+
+Chạy từ thư mục backend của bản đầy đủ. Dùng database PostgreSQL local dành riêng cho demo. Thiết lập môi trường bằng các giá trị local trong `.env.example`.
 
 ```powershell
-cd backend
+Set-Location D:\TriceHSK_demo_server\backend
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
 docker compose up -d postgres redis maildev
+docker compose exec -T postgres pg_isready
+```
+
+Khi PostgreSQL báo `accepting connections`, chạy migration và script demo:
+
+```powershell
 npm run migration:run
+node D:\TriceHSK_cuoi_ky\backend\scripts\seed-demo.cjs
 npm run start:dev
 ```
 
-Cấu hình kết nối PostgreSQL và Redis trong `backend/.env` theo môi trường local trước khi chạy. API mặc định ở `http://localhost:3001/api/v1`, Swagger ở `http://localhost:3001/docs`.
+Nếu đang chạy từ thư mục `backend` của bản nền đầy đủ, dùng `node scripts/seed-demo.cjs`. Script đọc `.env` từ thư mục làm việc hiện tại. API ở [localhost:3001/api/v1](http://localhost:3001/api/v1) và tài liệu API ở [localhost:3001/docs](http://localhost:3001/docs).
 
-**Web quản trị**
+### Chạy web quản trị
+
+Mở terminal riêng:
 
 ```powershell
-cd fe_admin/dashboard
+Set-Location D:\TriceHSK_demo_server\fe_admin\dashboard
 npm ci
+$env:NEXT_PUBLIC_API_URL = 'http://localhost:3001/api/v1'
 npm run dev
 ```
 
-Mở `http://localhost:3000`. Biến `NEXT_PUBLIC_API_URL` dùng để đổi địa chỉ API khi cần.
+### Chạy web học viên
 
-**Web học viên**
+Mở terminal riêng:
 
 ```powershell
-cd fe_user
+Set-Location D:\TriceHSK_demo_user
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm ci
 npm run dev
 ```
 
-Mở `http://localhost:3002`. Cấu hình `HSK_API_URL` cho API, `HSK_ADMIN_URL` cho web quản trị và `NEXT_PUBLIC_HSK_MEDIA_ORIGIN` cho tài nguyên. Đăng nhập Google, Azure Speech và PayOS cần cấu hình dịch vụ tương ứng để chạy trọn luồng.
+Mẫu `.env.example` của web học viên trỏ đến API và web quản trị local. Demo đăng nhập bằng email. Luồng Google, Azure Speech và PayOS cần cấu hình dịch vụ tương ứng.
+
+## Tài khoản và học liệu demo
+
+| Vai trò | Email | Mật khẩu | Trang đăng nhập |
+| --- | --- | --- | --- |
+| Quản trị viên | `admin@demo.tricehsk.test` | `TriceHSK-Demo-2026!` | [Web quản trị](http://localhost:3000/signin) |
+| Giáo viên | `teacher@demo.tricehsk.test` | `TriceHSK-Demo-2026!` | [Web quản trị](http://localhost:3000/signin) |
+| Học viên | `student@demo.tricehsk.test` | `TriceHSK-Demo-2026!` | [Web học viên](http://localhost:3002/login) |
+
+Các tài khoản demo ở trạng thái hoạt động và dành cho database local. Script cũng tạo bốn từ vựng, bộ bài **[Demo] Luyện đọc - Chào hỏi HSK 1** và đề **[Demo] Đề làm quen HSK 1**, mỗi bài có hai câu cùng chủ đề. Trên database mới, đề này là đề miễn phí đầu tiên của HSK 1. Chạy lại script sẽ giữ dữ liệu đã tạo và bổ sung các mục còn thiếu. [Script tạo dữ liệu demo](backend/scripts/seed-demo.cjs)
 
 ## Đóng góp
 
